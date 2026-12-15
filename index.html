@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gudang dan Progres Bangunan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EDF1F3; --ink:#14212B; --muted:#5B6B76; --line:#D3DBDF;
+  --blue:#1B4B72; --blue-deep:#0F2E48; --blue-soft:#DCE8F1;
+  --in:#2E7D5B; --out:#9A5B0B; --bad:#B3261E;
+  --font-head:'Barlow Semi Condensed','Arial Narrow',Arial,sans-serif;
+  --font-body:'Public Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--font-body)}
+h1,h2,h3{font-family:var(--font-head);font-weight:600;line-height:1.15;margin:0}
+h1{font-size:28px} h2{font-size:20px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #6FA8D6;outline-offset:2px}
+[hidden]{display:none!important}
+.muted{color:var(--muted)} .small{font-size:13px} .pre{white-space:pre-line}
+
+/* tombol */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:10px 16px;border-radius:4px;border:1px solid var(--blue);background:var(--blue);color:#fff;font-weight:600;cursor:pointer}
+.btn:hover:not(:disabled){background:var(--blue-deep)}
+.btn.ghost{background:transparent;color:var(--blue-deep);border-color:#9FADB6}
+.btn.ghost:hover:not(:disabled){background:var(--blue-soft)}
+.btn.small{min-height:34px;padding:6px 12px;font-size:14px}
+.btn.block{width:100%}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+
+/* form */
+.fld{display:grid;gap:4px;font-weight:500}
+.fld>span{font-size:14px}
+.fld small{font-weight:400;color:var(--muted);font-size:13px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid #9FADB6;border-radius:4px;background:#fff;font-weight:400}
+textarea{resize:vertical}
+input[readonly]{background:#F1F4F6;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{margin:0;padding:8px 10px;border-left:3px solid var(--bad);background:#FBEAE8;color:#7F1914;border-radius:2px}
+
+/* login */
+.login{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
+.login-art{background-color:var(--blue-deep);background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:24px 24px;color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+.login-art h1{font-size:clamp(34px,5vw,56px);font-weight:700;max-width:12ch}
+.login-art p{max-width:34ch;margin:12px 0 0;color:#C7D8E6}
+.plan{width:min(300px,70%);color:#9CC3E3;align-self:flex-end}
+.login-box{display:flex;align-items:center;justify-content:center;padding:32px 20px}
+.login-box form{width:100%;max-width:340px;display:grid;gap:14px}
+.login-box p{margin:0}
+@media(max-width:800px){.login{grid-template-columns:1fr}.login-art{padding:28px 20px}.plan{display:none}.login-art h1{font-size:34px}}
+
+/* kerangka */
+.top{background:var(--blue-deep);color:#fff}
+.top-in{max-width:1080px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{font:600 22px var(--font-head);margin-right:auto}
+.who{font-size:14px}
+.top .btn.ghost{color:#fff;border-color:rgba(255,255,255,.45)}
+.top .btn.ghost:hover:not(:disabled){background:rgba(255,255,255,.14)}
+.nav{background:#fff;border-bottom:1px solid var(--line)}
+.nav-in{max-width:1080px;margin:0 auto;padding:0 8px;display:flex;overflow-x:auto}
+.nav button{background:none;border:0;border-bottom:3px solid transparent;padding:14px 14px 11px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap}
+.nav button[aria-current=page]{color:var(--blue-deep);border-bottom-color:var(--blue);font-weight:600}
+#view{max-width:1080px;margin:0 auto;padding:20px 16px 72px}
+.phead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.phead p{margin:4px 0 0;max-width:62ch}
+.panel{background:#fff;border:1px solid var(--line);border-radius:4px;padding:16px}
+.empty{color:var(--muted)}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px;max-width:760px}
+
+/* tabel */
+.scroll{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:4px}
+.tbl{width:100%;border-collapse:collapse;min-width:560px}
+.tbl th{text-align:left;font-weight:600;color:var(--muted);font-size:13px;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.act{text-align:right;white-space:nowrap}
+.tag{display:inline-block;padding:1px 8px;border-radius:3px;font-size:13px;font-weight:600;background:var(--blue-soft);color:var(--blue-deep);white-space:nowrap}
+.tag.in,.st-Selesai{background:#DDEFE6;color:#1D5C41}
+.tag.out,.st-Ditunda{background:#F6E7CF;color:#7A4A08}
+
+/* catat barang */
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.span2{grid-column:1/-1}
+.seg{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}
+.seglbl{flex-basis:100%;font-size:14px;font-weight:500}
+.seg label{flex:1;position:relative;min-width:140px}
+.seg input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.seg label span{display:block;text-align:center;padding:12px;border:1px solid #9FADB6;border-radius:4px;background:#fff;font-weight:600}
+.seg .in input:checked+span{background:var(--in);border-color:var(--in);color:#fff}
+.seg .out input:checked+span{background:var(--out);border-color:var(--out);color:#fff}
+.seg input:focus-visible+span{outline:3px solid #6FA8D6;outline-offset:2px}
+.hint{margin:0;font-weight:600;color:var(--blue-deep)}
+h2.sub{margin:28px 0 10px}
+
+/* progres: setiap segmen mewakili satu lantai (10 persen) */
+.sumline{margin:0 0 12px}
+.pklist{background:#fff;border:1px solid var(--line);border-radius:4px}
+.pk{padding:16px;border-top:1px solid var(--line);display:grid;gap:8px}
+.pk:first-child{border-top:0}
+.pk p{margin:0}
+.pk-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.pk-top h2{font-size:22px}
+.pk-prog{display:flex;align-items:center;gap:12px}
+.pk-prog strong{font:700 22px var(--font-head);min-width:3.6ch}
+.floors{display:flex;gap:3px;flex:1;min-width:140px;max-width:360px}
+.floors i{flex:1;height:16px;border-radius:1px;background:linear-gradient(90deg,var(--blue) calc(var(--f)*100%),var(--blue-soft) calc(var(--f)*100%))}
+.resume{margin:0;padding:8px 12px;border-left:3px solid var(--blue);background:var(--blue-soft)}
+.pk-act{display:flex;gap:8px}
+details summary{cursor:pointer;font-weight:500;color:var(--blue)}
+.lap{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.lap li{display:flex;gap:12px}
+.lp{font:700 18px var(--font-head);min-width:3.6ch;text-align:right}
+
+/* dialog dan toast */
+dialog{border:0;border-radius:6px;padding:0;width:min(480px,calc(100% - 24px));color:var(--ink);box-shadow:0 12px 40px rgba(15,46,72,.35)}
+dialog::backdrop{background:rgba(15,46,72,.55)}
+.dform{padding:20px;display:grid;gap:14px;max-height:calc(100vh - 40px);overflow:auto}
+.dbody{display:grid;gap:12px}
+.dactions{display:flex;justify-content:flex-end;gap:8px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--blue-deep);color:#fff;padding:10px 16px;border-radius:4px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90%}
+#toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+/* ---------- utilitas ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = n => new Intl.NumberFormat('id-ID', {maximumFractionDigits: 3}).format(n);
+const tgl = s => s ? String(s).slice(0, 10).split('-').reverse().join('/') : '-';
+const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+const store = {
+  get() { try { return sessionStorage.getItem('gp_token'); } catch (e) { return null; } },
+  set(v) { try { v ? sessionStorage.setItem('gp_token', v) : sessionStorage.removeItem('gp_token'); } catch (e) {} }
+};
+const S = { token: null, user: null, tab: null, data: {}, catat: {} };
+const ROLE_LABEL = { superadmin: 'Superadmin', manager: 'Manager', staff: 'Staff' };
+
+let toastTimer;
+function toast(m) {
+  const t = $('#toast'); t.textContent = m; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+/* ---------- komunikasi dengan server ---------- */
+// Isi dengan URL web app Apps Script (berakhiran /exec).
+const API_URL = 'https://script.google.com/macros/s/AKfycbxt9cnleqbc98lfECK30cKpgPDg4x0OSAtI9VyW0Us0Wk_KCeXFjMGZuNQFkY6O9kfcMA/exec';
+
+async function api(fn, ...args) {
+  if (!/^https:\/\/script\.google\.com\//.test(API_URL)) {
+    throw new Error('URL Apps Script belum diisi. Ubah konstanta API_URL di index.html.');
+  }
+  let res;
+  try {
+    // Tanpa header Content-Type khusus agar browser tidak mengirim preflight (CORS).
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn, args }) });
+    res = await r.json();
+  } catch (e) {
+    throw new Error('Koneksi ke server gagal. Periksa internet lalu coba lagi.');
+  }
+  if (res && res.ok) return res.data;
+  if (res && res.code === 'SESSION') { doLogout(res.error, false); throw new Error('SESSION'); }
+  throw new Error((res && res.error) || 'Terjadi kesalahan.');
+}
+const call = (fn, ...args) => api(fn, S.token, ...args);
+
+/* ---------- komponen kecil ---------- */
+const field = (label, input, hint = '') =>
+  `<label class="fld"><span>${esc(label)}</span>${input}${hint ? `<small>${esc(hint)}</small>` : ''}</label>`;
+const head = (title, sub, actions = '') =>
+  `<div class="phead"><div><h1>${esc(title)}</h1>${sub ? `<p class="muted">${esc(sub)}</p>` : ''}</div><div>${actions}</div></div>`;
+const floors = p => `<span class="floors" role="img" aria-label="Progres ${p} persen">${
+  Array.from({length: 10}, (_, i) => `<i style="--f:${Math.min(1, Math.max(0, (p - i * 10) / 10))}"></i>`).join('')}</span>`;
+const statusSel = (v, disabled) =>
+  field('Status', `<select name="aktif" ${disabled ? 'disabled' : ''}><option value="Y" ${v !== 'N' ? 'selected' : ''}>Aktif</option><option value="N" ${v === 'N' ? 'selected' : ''}>Nonaktif</option></select>`);
+
+function table(cols, rows, empty) {
+  if (!rows.length) return `<div class="panel empty">${esc(empty)}</div>`;
+  return `<div class="scroll"><table class="tbl"><thead><tr>${cols.map(c => `<th class="${c.cls || ''}">${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${
+    rows.map(r => `<tr>${cols.map(c => `<td class="${c.cls || ''}">${c.f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+function openDialog({title, body, submitLabel = 'Simpan', onSubmit}) {
+  const d = $('#dlg');
+  d.innerHTML = `<form class="dform"><h2>${esc(title)}</h2><div class="dbody">${body}</div>
+    <p class="err" role="alert" hidden></p>
+    <div class="dactions"><button type="button" class="btn ghost" data-close>Batal</button><button class="btn" type="submit">${esc(submitLabel)}</button></div></form>`;
+  const f = $('form', d), err = $('.err', d), btn = $('[type=submit]', d);
+  f.onsubmit = async e => {
+    e.preventDefault();
+    if (!f.checkValidity()) { f.reportValidity(); return; }
+    err.hidden = true; btn.disabled = true;
+    try { await onSubmit(Object.fromEntries(new FormData(f))); d.close(); }
+    catch (x) { if (x.message !== 'SESSION') { err.textContent = x.message; err.hidden = false; } }
+    finally { btn.disabled = false; }
+  };
+  $('[data-close]', d).onclick = () => d.close();
+  d.showModal();
+}
+
+/* ---------- login ---------- */
+function planSvg() {
+  let w = '';
+  [204, 168, 132, 96].forEach(y => { for (let i = 0; i < 4; i++) w += `<rect x="${64 + i * 30}" y="${y + 10}" width="20" height="16"/>`; });
+  return `<svg class="plan" viewBox="0 0 240 260" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 240H230"/><path d="M50 240V96h140v144"/><path d="M50 204h140M50 168h140M50 132h140"/>${w}<path d="M50 96V24h140v72M50 60h140" stroke-dasharray="5 5"/></g></svg>`;
+}
+
+function renderLogin(msg) {
+  S.token = null; S.user = null;
+  $('#app').innerHTML = `<main class="login">
+    <section class="login-art">
+      <div><h1>Gudang dan progres bangunan</h1><p>Catat barang masuk dan keluar, dan pantau kemajuan pekerjaan di lapangan.</p></div>
+      ${planSvg()}
+    </section>
+    <section class="login-box">
+      <form id="loginForm">
+        <div><h2>Masuk</h2><p class="muted">Gunakan akun yang dibuat oleh superadmin.</p></div>
+        ${field('Username', '<input name="username" required autocomplete="username" autocapitalize="none" spellcheck="false">')}
+        ${field('Password', '<input name="password" type="password" required autocomplete="current-password">')}
+        <p class="err" role="alert" ${msg ? '' : 'hidden'}>${esc(msg || '')}</p>
+        <button class="btn block" type="submit">Masuk</button>
+      </form>
+    </section></main>`;
+  $('#loginForm').onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target, btn = $('button', f), err = $('.err', f);
+    err.hidden = true; btn.disabled = true; btn.textContent = 'Memeriksa...';
+    try {
+      const r = await api('apiLogin', f.username.value, f.password.value);
+      enter(r.token, r.user);
+    } catch (x) {
+      err.textContent = x.message; err.hidden = false;
+      btn.disabled = false; btn.textContent = 'Masuk';
+    }
+  };
+}
+
+function doLogout(msg, remote = true) {
+  if (remote && S.token) api('apiLogout', S.token).catch(() => {});
+  store.set(null);
+  const d = $('#dlg'); if (d.open) d.close();
+  renderLogin(msg);
+}
+
+function enter(token, user) {
+  S.token = token; S.user = user; S.data = {}; S.catat = {};
+  store.set(token);
+  renderShell();
+  showTab(TABS[user.role][0][0]);
+}
+
+/* ---------- kerangka setelah login ---------- */
+const TABS = {
+  superadmin: [['users', 'Pengguna', viewUsers]],
+  manager: [['progres', 'Progres pekerjaan', viewProgres], ['gudang', 'Gudang', viewGudang], ['barang', 'Barang', viewBarang], ['stok', 'Stok', viewStok], ['riwayat', 'Riwayat', viewRiwayat]],
+  staff: [['catat', 'Catat barang', viewCatat], ['progres', 'Progres pekerjaan', viewProgres], ['stok', 'Stok', viewStok], ['riwayat', 'Riwayat', viewRiwayat]]
+};
+
+function renderShell() {
+  const u = S.user;
+  $('#app').innerHTML = `
+  <header class="top"><div class="top-in">
+    <span class="brand">Gudang dan progres</span>
+    <span class="who">${esc(u.nama)} (${ROLE_LABEL[u.role]})</span>
+    <button class="btn small ghost" data-act="pw">Ganti password</button>
+    <button class="btn small ghost" data-act="logout">Keluar</button>
+  </div></header>
+  <nav class="nav" aria-label="Menu utama"><div class="nav-in">${TABS[u.role].map(t => `<button data-tab="${t[0]}">${esc(t[1])}</button>`).join('')}</div></nav>
+  <main id="view"></main>`;
+}
+
+async function showTab(id) {
+  S.tab = id;
+  const t = TABS[S.user.role].find(x => x[0] === id);
+  document.querySelectorAll('.nav button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === id ? 'page' : 'false'));
+  const el = document.createElement('div');
+  el.innerHTML = '<p class="muted">Memuat...</p>';
+  $('#view').replaceChildren(el);
+  try { await t[2](el); }
+  catch (e) {
+    if (e.message !== 'SESSION') el.innerHTML = `<div class="panel err" role="alert">${esc(e.message)} <button class="btn small ghost" data-act="reload">Muat ulang</button></div>`;
+  }
+}
+
+/* ---------- superadmin: pengguna ---------- */
+async function viewUsers(el) {
+  const rows = await call('apiListUsers'); S.data.users = rows;
+  el.innerHTML = head('Pengguna', 'Buat akun baru, lalu ubah nama, peran, status, atau password pengguna.',
+      '<button class="btn" data-act="user-new">Tambah pengguna</button>') +
+    table([
+      {h: 'Username', f: r => esc(r.Username)},
+      {h: 'Nama', f: r => esc(r.Nama)},
+      {h: 'Peran', f: r => `<span class="tag">${ROLE_LABEL[r.Role] || esc(r.Role)}</span>`},
+      {h: 'Status', f: r => r.Aktif === 'Y' ? 'Aktif' : '<span class="muted">Nonaktif</span>'},
+      {h: '', cls: 'act', f: r => `<button class="btn small ghost" data-act="user-edit" data-id="${esc(r.Username)}">Ubah</button>`}
+    ], rows, 'Belum ada pengguna.');
+}
+
+function userDialog(u) {
+  const isNew = !u, self = !!u && u.Username === S.user.username;
+  u = u || {};
+  openDialog({
+    title: isNew ? 'Tambah pengguna' : 'Ubah pengguna',
+    body:
+      field('Username', `<input name="username" required pattern="[a-z0-9_.]{3,30}" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(u.Username)}" ${isNew ? '' : 'readonly'}>`,
+        isNew ? '3 sampai 30 karakter: huruf kecil, angka, titik, atau garis bawah.' : '') +
+      field('Nama lengkap', `<input name="nama" required maxlength="80" value="${esc(u.Nama)}">`) +
+      field('Peran', `<select name="role" ${self ? 'disabled' : ''}>${['staff', 'manager', 'superadmin'].map(r => `<option value="${r}" ${u.Role === r ? 'selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}</select>`,
+        self ? 'Peran akun Anda sendiri tidak dapat diubah.' : '') +
+      (isNew ? '' : statusSel(u.Aktif, self)) +
+      field(isNew ? 'Password' : 'Password baru', `<input name="password" type="password" minlength="8" autocomplete="new-password" ${isNew ? 'required' : ''}>`,
+        isNew ? 'Minimal 8 karakter.' : 'Kosongkan jika password tidak diganti.'),
+    onSubmit: async d => {
+      await call('apiSaveUser', {isNew, username: d.username, nama: d.nama, role: d.role || u.Role,
+        aktif: d.aktif || (isNew ? 'Y' : u.Aktif), password: d.password || ''});
+      toast('Pengguna disimpan'); showTab('users');
+    }
+  });
+}
+
+/* ---------- manager: gudang ---------- */
+async function viewGudang(el) {
+  const rows = await call('apiListGudang'); S.data.gd = rows;
+  el.innerHTML = head('Gudang', 'Gudang yang dinonaktifkan tidak muncul di form pencatatan, tetapi riwayatnya tetap tersimpan.',
+      '<button class="btn" data-act="gd-new">Tambah gudang</button>') +
+    table([
+      {h: 'ID', f: r => esc(r.ID)},
+      {h: 'Nama', f: r => `<strong>${esc(r.Nama)}</strong>`},
+      {h: 'Lokasi', f: r => esc(r.Lokasi)},
+      {h: 'Keterangan', f: r => esc(r.Keterangan)},
+      {h: 'Status', f: r => r.Aktif === 'Y' ? 'Aktif' : '<span class="muted">Nonaktif</span>'},
+      {h: '', cls: 'act', f: r => `<button class="btn small ghost" data-act="gd-edit" data-id="${esc(r.ID)}">Ubah</button>`}
+    ], rows, 'Belum ada gudang. Tambahkan gudang pertama.');
+}
+
+function gudangDialog(g) {
+  const isNew = !g; g = g || {};
+  openDialog({
+    title: isNew ? 'Tambah gudang' : 'Ubah gudang',
+    body:
+      field('Nama gudang', `<input name="nama" required maxlength="80" value="${esc(g.Nama)}">`) +
+      field('Lokasi', `<input name="lokasi" maxlength="120" value="${esc(g.Lokasi)}">`) +
+      field('Keterangan', `<textarea name="ket" rows="2" maxlength="300">${esc(g.Keterangan)}</textarea>`) +
+      (isNew ? '' : statusSel(g.Aktif)),
+    onSubmit: async d => {
+      await call('apiSaveGudang', {id: g.ID || '', nama: d.nama, lokasi: d.lokasi, keterangan: d.ket, aktif: d.aktif || 'Y'});
+      toast('Gudang disimpan'); showTab('gudang');
+    }
+  });
+}
+
+/* ---------- manager: barang ---------- */
+async function viewBarang(el) {
+  const rows = await call('apiListBarang'); S.data.br = rows;
+  el.innerHTML = head('Barang', 'Daftar kode barang yang bisa dicatat staff saat barang masuk atau keluar.',
+      '<button class="btn" data-act="br-new">Tambah barang</button>') +
+    table([
+      {h: 'Kode', f: r => `<strong>${esc(r.Kode)}</strong>`},
+      {h: 'Nama', f: r => esc(r.Nama)},
+      {h: 'Satuan', f: r => esc(r.Satuan)},
+      {h: 'Keterangan', f: r => esc(r.Keterangan)},
+      {h: 'Status', f: r => r.Aktif === 'Y' ? 'Aktif' : '<span class="muted">Nonaktif</span>'},
+      {h: '', cls: 'act', f: r => `<button class="btn small ghost" data-act="br-edit" data-id="${esc(r.Kode)}">Ubah</button>`}
+    ], rows, 'Belum ada barang. Tambahkan barang pertama.');
+}
+
+function barangDialog(b) {
+  const isNew = !b; b = b || {};
+  openDialog({
+    title: isNew ? 'Tambah barang' : 'Ubah barang',
+    body:
+      field('Kode barang', `<input name="kode" required maxlength="20" pattern="[A-Za-z0-9._\\-]{2,20}" autocomplete="off" style="text-transform:uppercase" value="${esc(b.Kode)}" ${isNew ? '' : 'readonly'}>`,
+        isNew ? 'Huruf besar otomatis. Kode tidak bisa diubah setelah disimpan.' : '') +
+      field('Nama barang', `<input name="nama" required maxlength="100" value="${esc(b.Nama)}">`) +
+      field('Satuan', `<input name="satuan" required maxlength="20" list="satuan" value="${esc(b.Satuan)}"><datalist id="satuan"><option value="sak"><option value="pcs"><option value="batang"><option value="lembar"><option value="kg"><option value="m3"><option value="liter"><option value="dus"></datalist>`) +
+      field('Keterangan', `<textarea name="ket" rows="2" maxlength="300">${esc(b.Keterangan)}</textarea>`) +
+      (isNew ? '' : statusSel(b.Aktif)),
+    onSubmit: async d => {
+      await call('apiSaveBarang', {isNew, kode: d.kode, nama: d.nama, satuan: d.satuan, keterangan: d.ket, aktif: d.aktif || 'Y'});
+      toast('Barang disimpan'); showTab('barang');
+    }
+  });
+}
+
+/* ---------- stok dan riwayat ---------- */
+async function viewStok(el) {
+  const [gd, rows] = await Promise.all([call('apiListGudang'), call('apiStok')]);
+  el.innerHTML = head('Stok barang', 'Stok dihitung dari seluruh catatan barang masuk dikurangi barang keluar.') +
+    `<div class="filters">
+      ${field('Gudang', `<select id="fGd"><option value="">Semua gudang</option>${gd.map(g => `<option value="${esc(g.ID)}">${esc(g.Nama)}</option>`).join('')}</select>`)}
+      ${field('Cari barang', '<input id="fQ" type="search" placeholder="Nama atau kode">')}
+    </div><div id="stokTbl"></div>`;
+  const draw = () => {
+    const g = $('#fGd', el).value, q = $('#fQ', el).value.trim().toLowerCase();
+    const r = rows.filter(x => (!g || x.GudangID === g) && (!q || (x.Nama + ' ' + x.Kode).toLowerCase().includes(q)));
+    $('#stokTbl', el).innerHTML = table([
+      {h: 'Gudang', f: x => esc(x.Gudang)},
+      {h: 'Barang', f: x => `${esc(x.Nama)} (${esc(x.Kode)})`},
+      {h: 'Masuk', cls: 'num', f: x => num(x.Masuk)},
+      {h: 'Keluar', cls: 'num', f: x => num(x.Keluar)},
+      {h: 'Stok', cls: 'num', f: x => `<strong>${num(x.Stok)}</strong>`},
+      {h: 'Satuan', f: x => esc(x.Satuan)}
+    ], r, 'Belum ada catatan barang untuk filter ini.');
+  };
+  $('#fGd', el).onchange = draw; $('#fQ', el).oninput = draw; draw();
+}
+
+const riwayatCols = [
+  {h: 'Tanggal', f: t => tgl(t.Tanggal)},
+  {h: 'Gudang', f: t => esc(t.Gudang)},
+  {h: 'Barang', f: t => `${esc(t.Barang)} (${esc(t.Kode)})`},
+  {h: 'Jenis', f: t => `<span class="tag ${t.Jenis === 'Masuk' ? 'in' : 'out'}">${esc(t.Jenis)}</span>`},
+  {h: 'Jumlah', cls: 'num', f: t => `${num(t.Jumlah)} ${esc(t.Satuan)}`},
+  {h: 'Catatan', f: t => esc(t.Catatan)},
+  {h: 'Dicatat oleh', f: t => esc(t.Oleh)}
+];
+
+async function viewRiwayat(el) {
+  const [gd, rows] = await Promise.all([call('apiListGudang'), call('apiListTransaksi')]);
+  el.innerHTML = head('Riwayat barang masuk dan keluar', rows.length >= 500 ? 'Menampilkan 500 catatan terbaru.' : 'Catatan tidak bisa diubah atau dihapus agar riwayat tetap utuh.') +
+    `<div class="filters">
+      ${field('Gudang', `<select id="fGd"><option value="">Semua gudang</option>${gd.map(g => `<option value="${esc(g.ID)}">${esc(g.Nama)}</option>`).join('')}</select>`)}
+      ${field('Jenis', '<select id="fJn"><option value="">Masuk dan keluar</option><option>Masuk</option><option>Keluar</option></select>')}
+      ${field('Cari barang', '<input id="fQ" type="search" placeholder="Nama atau kode">')}
+    </div><div id="rwTbl"></div>`;
+  const draw = () => {
+    const g = $('#fGd', el).value, j = $('#fJn', el).value, q = $('#fQ', el).value.trim().toLowerCase();
+    const r = rows.filter(x => (!g || x.GudangID === g) && (!j || x.Jenis === j) && (!q || (x.Barang + ' ' + x.Kode).toLowerCase().includes(q)));
+    $('#rwTbl', el).innerHTML = table(riwayatCols, r, 'Belum ada catatan untuk filter ini.');
+  };
+  ['#fGd', '#fJn'].forEach(s => $(s, el).onchange = draw);
+  $('#fQ', el).oninput = draw; draw();
+}
+
+/* ---------- staff: catat barang ---------- */
+async function viewCatat(el) {
+  const [gd, br, stok, tr] = await Promise.all([call('apiListGudang'), call('apiListBarang'), call('apiStok'), call('apiListTransaksi')]);
+  const g = gd.filter(x => x.Aktif === 'Y'), b = br.filter(x => x.Aktif === 'Y');
+  if (!g.length || !b.length) {
+    el.innerHTML = head('Catat barang') + `<div class="panel empty">${!g.length ? 'Belum ada gudang aktif.' : 'Belum ada barang aktif.'} Minta manager untuk menambahkannya.</div>`;
+    return;
+  }
+  const stokMap = {}; stok.forEach(s => { stokMap[s.GudangID + '|' + s.Kode] = s.Stok; });
+  const last = S.catat, mine = tr.filter(t => t.Oleh === S.user.username).slice(0, 8);
+  el.innerHTML = head('Catat barang', 'Pilih jenis catatan, gudang, dan barang, lalu isi jumlahnya.') +
+    `<form class="panel formgrid" id="catatForm">
+      <div class="seg" role="radiogroup" aria-labelledby="lblJenis">
+        <span class="seglbl" id="lblJenis">Jenis catatan</span>
+        <label class="in"><input type="radio" name="jenis" value="Masuk" ${last.jenis !== 'Keluar' ? 'checked' : ''}><span>Barang masuk</span></label>
+        <label class="out"><input type="radio" name="jenis" value="Keluar" ${last.jenis === 'Keluar' ? 'checked' : ''}><span>Barang keluar</span></label>
+      </div>
+      ${field('Tanggal', `<input type="date" name="tanggal" required max="${today()}" value="${esc(last.tanggal || today())}">`)}
+      ${field('Gudang', `<select name="gudang" required>${g.map(x => `<option value="${esc(x.ID)}" ${last.gudang === x.ID ? 'selected' : ''}>${esc(x.Nama)}</option>`).join('')}</select>`)}
+      ${field('Barang', `<select name="barang" required>${b.map(x => `<option value="${esc(x.Kode)}">${esc(x.Nama)} (${esc(x.Kode)})</option>`).join('')}</select>`)}
+      ${field('Jumlah', '<input type="number" name="jumlah" required min="0.001" step="any" inputmode="decimal">')}
+      <p class="hint span2" id="stokHint"></p>
+      <div class="span2">${field('Catatan (opsional)', '<textarea name="catatan" rows="2" maxlength="300" placeholder="Contoh: nomor surat jalan, pemasok, atau penerima"></textarea>')}</div>
+      <p class="err span2" role="alert" hidden></p>
+      <div class="span2"><button class="btn" type="submit">Simpan catatan</button></div>
+    </form>
+    <h2 class="sub">Catatan terakhir Anda</h2>
+    ${table(riwayatCols, mine, 'Anda belum mencatat apa pun.')}`;
+
+  const f = $('#catatForm', el), err = $('.err', f);
+  const hint = () => {
+    const br1 = b.find(x => x.Kode === f.barang.value);
+    $('#stokHint', el).textContent = `Stok saat ini di gudang ini: ${num(stokMap[f.gudang.value + '|' + f.barang.value] || 0)} ${br1 ? br1.Satuan : ''}`;
+  };
+  f.gudang.onchange = hint; f.barang.onchange = hint; hint();
+  f.onsubmit = async e => {
+    e.preventDefault();
+    if (!f.checkValidity()) { f.reportValidity(); return; }
+    const btn = $('[type=submit]', f); btn.disabled = true; err.hidden = true;
+    const jenis = f.jenis.value;
+    try {
+      await call('apiAddTransaksi', {jenis, tanggal: f.tanggal.value, gudangId: f.gudang.value, kode: f.barang.value, jumlah: f.jumlah.value, catatan: f.catatan.value});
+      S.catat = {jenis, gudang: f.gudang.value, tanggal: f.tanggal.value};
+      toast(jenis === 'Masuk' ? 'Barang masuk tercatat' : 'Barang keluar tercatat');
+      await viewCatat(el);
+    } catch (x) {
+      if (x.message !== 'SESSION') { err.textContent = x.message; err.hidden = false; }
+      btn.disabled = false;
+    }
+  };
+}
+
+/* ---------- progres pekerjaan (manager dan staff) ---------- */
+const STATUS_ORDER = {Berjalan: 0, Ditunda: 1, Selesai: 2};
+
+async function viewProgres(el) {
+  const rows = await call('apiListPekerjaan'); S.data.pk = rows;
+  const mgr = S.user.role === 'manager';
+  rows.sort((a, b) => ((STATUS_ORDER[a.Status] ?? 3) - (STATUS_ORDER[b.Status] ?? 3)) || a.Nama.localeCompare(b.Nama));
+  const run = rows.filter(r => r.Status === 'Berjalan');
+  const avg = run.length ? Math.round(run.reduce((s, r) => s + r.Persen, 0) / run.length) : 0;
+  const sum = rows.length
+    ? `${rows.length} pekerjaan: ${run.length} berjalan, ${rows.filter(r => r.Status === 'Ditunda').length} ditunda, ${rows.filter(r => r.Status === 'Selesai').length} selesai.` +
+      (run.length ? ` Rata-rata progres pekerjaan berjalan ${avg}%.` : '')
+    : '';
+  el.innerHTML = head('Progres pekerjaan',
+      mgr ? 'Buat pekerjaan, tulis resume, dan pantau laporan kemajuan dari staff.' : 'Laporkan kemajuan pekerjaan yang Anda cek di lapangan.',
+      mgr ? '<button class="btn" data-act="pk-new">Tambah pekerjaan</button>' : '') +
+    (sum ? `<p class="sumline">${esc(sum)}</p>` : '') +
+    (rows.length ? `<div class="pklist">${rows.map(pkRow).join('')}</div>`
+      : `<div class="panel empty">${mgr ? 'Belum ada pekerjaan. Tambahkan pekerjaan pertama agar staff bisa melaporkan kemajuannya.' : 'Belum ada pekerjaan. Manager akan menambahkannya.'}</div>`);
+}
+
+function pkRow(r) {
+  const mgr = S.user.role === 'manager';
+  const periode = [r.Mulai && `Mulai ${tgl(r.Mulai)}`, r.Target && `target selesai ${tgl(r.Target)}`].filter(Boolean).join(', ');
+  const lap = r.Laporan || [];
+  return `<article class="pk">
+    <div class="pk-top"><div><h2>${esc(r.Nama)}</h2><p class="muted">${esc([r.Lokasi, periode].filter(Boolean).join(', '))}</p></div>
+      <span class="tag st-${esc(r.Status)}">${esc(r.Status)}</span></div>
+    <div class="pk-prog">${floors(r.Persen)}<strong>${r.Persen}%</strong></div>
+    <p class="muted small">${r.TerakhirLapor ? `Laporan terakhir ${tgl(r.TerakhirLapor)} oleh ${esc(r.TerakhirOleh)}` : 'Belum ada laporan kemajuan.'}</p>
+    ${r.Keterangan ? `<p class="pre">${esc(r.Keterangan)}</p>` : ''}
+    ${r.Resume ? `<blockquote class="resume"><strong>Resume manager</strong><div class="pre">${esc(r.Resume)}</div></blockquote>`
+      : (mgr ? '<p class="muted small">Belum ada resume. Tambahkan lewat tombol Ubah.</p>' : '')}
+    <div class="pk-act">${mgr
+      ? `<button class="btn small ghost" data-act="pk-edit" data-id="${esc(r.ID)}">Ubah</button>`
+      : `<button class="btn small" data-act="lap-new" data-id="${esc(r.ID)}" ${r.Status === 'Selesai' ? 'disabled' : ''}>Lapor kemajuan</button>`}</div>
+    ${lap.length ? `<details><summary>Riwayat laporan (${r.JumlahLaporan})</summary><ul class="lap">${lap.map(l =>
+      `<li><span class="lp">${l.Persen}%</span><div><div class="small muted">${tgl(l.Tanggal)}, ${esc(l.Oleh)}</div><div class="pre">${esc(l.Catatan)}</div></div></li>`).join('')}</ul></details>` : ''}
+  </article>`;
+}
+
+function pkDialog(r) {
+  const isNew = !r; r = r || {};
+  openDialog({
+    title: isNew ? 'Tambah pekerjaan' : 'Ubah pekerjaan',
+    body:
+      field('Nama pekerjaan', `<input name="nama" required maxlength="120" value="${esc(r.Nama)}" placeholder="Contoh: Struktur lantai 2 Blok A">`) +
+      field('Lokasi atau bangunan', `<input name="lokasi" maxlength="120" value="${esc(r.Lokasi)}">`) +
+      `<div class="two">${field('Tanggal mulai', `<input type="date" name="mulai" value="${esc(r.Mulai)}">`)}${field('Target selesai', `<input type="date" name="target" value="${esc(r.Target)}">`)}</div>` +
+      field('Lingkup pekerjaan', `<textarea name="ket" rows="2" maxlength="500">${esc(r.Keterangan)}</textarea>`) +
+      field('Resume progres', `<textarea name="resume" rows="4" maxlength="1500" placeholder="Kondisi pekerjaan saat ini, kendala, dan rencana berikutnya.">${esc(r.Resume)}</textarea>`) +
+      field('Status', `<select name="status">${['Berjalan', 'Ditunda', 'Selesai'].map(s => `<option ${(r.Status || 'Berjalan') === s ? 'selected' : ''}>${s}</option>`).join('')}</select>`),
+    onSubmit: async d => {
+      await call('apiSavePekerjaan', {id: r.ID || '', nama: d.nama, lokasi: d.lokasi, mulai: d.mulai, target: d.target, keterangan: d.ket, resume: d.resume, status: d.status});
+      toast('Pekerjaan disimpan'); showTab('progres');
+    }
+  });
+}
+
+function laporanDialog(r) {
+  openDialog({
+    title: `Lapor kemajuan: ${r.Nama}`, submitLabel: 'Simpan laporan',
+    body:
+      `<p class="muted small">Progres tercatat saat ini ${r.Persen}%.</p>` +
+      field('Tanggal pengecekan', `<input type="date" name="tanggal" required max="${today()}" value="${today()}">`) +
+      field('Progres sekarang (%)', `<input type="number" name="persen" required min="0" max="100" step="1" inputmode="numeric" value="${r.Persen}">`,
+        'Isi total progres pekerjaan, bukan tambahan dari laporan sebelumnya.') +
+      field('Catatan hasil pengecekan', '<textarea name="catatan" required minlength="3" rows="3" maxlength="500" placeholder="Contoh: pasangan bata lantai 1 selesai, plesteran dimulai."></textarea>'),
+    onSubmit: async d => {
+      await call('apiAddProgres', {pekerjaanId: r.ID, tanggal: d.tanggal, persen: d.persen, catatan: d.catatan});
+      toast('Laporan tersimpan'); showTab('progres');
+    }
+  });
+}
+
+/* ---------- ganti password ---------- */
+function pwDialog() {
+  openDialog({
+    title: 'Ganti password',
+    body:
+      field('Password saat ini', '<input type="password" name="lama" required autocomplete="current-password">') +
+      field('Password baru', '<input type="password" name="baru" required minlength="8" autocomplete="new-password">', 'Minimal 8 karakter.') +
+      field('Ulangi password baru', '<input type="password" name="ulang" required autocomplete="new-password">'),
+    onSubmit: async d => {
+      if (d.baru !== d.ulang) throw new Error('Password baru dan pengulangannya tidak sama.');
+      await call('apiChangePassword', d.lama, d.baru);
+      toast('Password diganti');
+    }
+  });
+}
+
+/* ---------- penanganan klik ---------- */
+document.addEventListener('click', e => {
+  const tab = e.target.closest('[data-tab]');
+  if (tab) { showTab(tab.dataset.tab); return; }
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const id = b.dataset.id, find = (k, key) => (S.data[k] || []).find(x => x[key] === id);
+  switch (b.dataset.act) {
+    case 'logout': doLogout(); break;
+    case 'pw': pwDialog(); break;
+    case 'reload': showTab(S.tab); break;
+    case 'user-new': userDialog(); break;
+    case 'user-edit': userDialog(find('users', 'Username')); break;
+    case 'gd-new': gudangDialog(); break;
+    case 'gd-edit': gudangDialog(find('gd', 'ID')); break;
+    case 'br-new': barangDialog(); break;
+    case 'br-edit': barangDialog(find('br', 'Kode')); break;
+    case 'pk-new': pkDialog(); break;
+    case 'pk-edit': pkDialog(find('pk', 'ID')); break;
+    case 'lap-new': laporanDialog(find('pk', 'ID')); break;
+  }
+});
+
+/* ---------- mulai ---------- */
+(async function boot() {
+  const t = store.get();
+  if (!t) return renderLogin();
+  try { enter(t, await api('apiMe', t)); }
+  catch (e) { store.set(null); renderLogin(); }
+})();
+</script>
+</body>
+</html>
